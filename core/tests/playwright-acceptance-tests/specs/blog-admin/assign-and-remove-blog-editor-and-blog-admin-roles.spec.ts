@@ -19,6 +19,7 @@
  * BA. Assign and remove blog editor and blog admin roles.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {BlogAdmin} from '../../utilities/user/blog-admin';
 import testConstants, {
@@ -30,34 +31,39 @@ import {BlogPostEditor} from '../../utilities/user/blog-post-editor';
 
 const ROLES = testConstants.Roles;
 
-describe('Blog Admin', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Blog Admin', function () {
   let blogAdmin: BlogAdmin & LoggedInUser & LoggedOutUser;
   let guestUser1: LoggedInUser;
   let guestUser2: BlogPostEditor & LoggedInUser;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     blogAdmin = await UserFactory.createNewUser(
       'blogAdm',
       'blog_admin@example.com',
+      browser,
       [ROLES.BLOG_ADMIN]
     );
 
     guestUser1 = await UserFactory.createNewUser(
       'guestUser1',
-      'guest_user1@example.com'
+      'guest_user1@example.com',
+      browser
     );
 
     guestUser2 = await UserFactory.createNewUser(
       'guestUser2',
       'guest_user2@example.com',
+      browser,
       [ROLES.BLOG_POST_EDITOR]
     );
   });
 
-  it('should be able to assign blog editor and blog admin role', async function () {
+  test('should be able to assign blog editor and blog admin role', async function () {
     // Navigate to blog admin page and verify it.
     await blogAdmin.navigateToBlogAdminPage();
-    await blogAdmin.expectScreenshotToMatch('blogAdminPage', __dirname);
+    await blogAdmin.expectScreenshotToMatch('blogAdminPage');
 
     // Assign blog editor role to guestUser1.
     await blogAdmin.assignUserToRoleFromBlogAdminPage(
@@ -78,13 +84,13 @@ describe('Blog Admin', function () {
     );
   });
 
-  it('should be able to remove blog editor role', async function () {
+  test('should be able to remove blog editor role', async function () {
     // Remove blog editor role from guestUser1.
     await blogAdmin.removeBlogEditorRoleFromUsername('guestUser1');
     await blogAdmin.expectToastMessage('Success.');
   });
 
-  it('should be able to update tag limit', async function () {
+  test('should be able to update tag limit', async function () {
     // Update tag limit to 7.
     await blogAdmin.setMaximumTagLimitTo(7);
 
@@ -103,7 +109,7 @@ describe('Blog Admin', function () {
     await guestUser2.expectRemainingTagsLimitTextToBe(6);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
